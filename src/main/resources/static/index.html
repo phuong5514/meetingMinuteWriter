@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meeting Minute Writer</title>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --ink: #141414;
+      --accent: #0f6c5f;
+      --accent-2: #d17a00;
+      --card: #fffdf8;
+      --line: #d7cec0;
+      --danger: #9b1c1c;
+      --shadow: 0 14px 30px rgba(20, 20, 20, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, #ffd9a8 0, transparent 32%),
+        radial-gradient(circle at 90% 92%, #9eddd5 0, transparent 26%),
+        var(--bg);
+    }
+
+    .shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2rem 1rem 3rem;
+    }
+
+    .hero {
+      margin-bottom: 1.5rem;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 1.2rem 1.4rem;
+      background: linear-gradient(135deg, #fff8ec, #eefcf9);
+      box-shadow: var(--shadow);
+      animation: rise .45s ease-out both;
+    }
+
+    .hero h1 {
+      margin: 0;
+      letter-spacing: 0.03em;
+      font-size: clamp(1.45rem, 3.2vw, 2.3rem);
+      text-transform: uppercase;
+    }
+
+    .hero p {
+      margin: .55rem 0 0;
+      color: #3b3933;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 1rem;
+      box-shadow: var(--shadow);
+      animation: rise .55s ease-out both;
+    }
+
+    .card h2 {
+      margin: 0 0 .8rem;
+      font-size: 1.05rem;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    label {
+      display: block;
+      font-size: .9rem;
+      margin-bottom: .35rem;
+      color: #46423c;
+    }
+
+    textarea,
+    select,
+    input[type="file"] {
+      width: 100%;
+      border: 1px solid #c9bfb2;
+      border-radius: 12px;
+      padding: .75rem;
+      background: #fffcf7;
+      color: var(--ink);
+      font: inherit;
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: .6rem 1.1rem;
+      font: 700 .92rem/1 "Segoe UI", "Trebuchet MS", sans-serif;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: #fff;
+      background: var(--accent);
+      cursor: pointer;
+      transition: transform .15s ease, filter .2s ease;
+    }
+
+    button.alt {
+      background: var(--accent-2);
+    }
+
+    button:hover:enabled {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    .actions {
+      margin-top: .8rem;
+      display: flex;
+      gap: .55rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .out {
+      margin-top: .9rem;
+      background: #fff;
+      border: 1px dashed #beaf9b;
+      border-radius: 12px;
+      padding: .75rem;
+      min-height: 120px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .status {
+      font-size: .88rem;
+      color: #4f4b44;
+    }
+
+    .status.err {
+      color: var(--danger);
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 840px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <h1>Meeting Minute Writer</h1>
+      <p>Use chat generation and audio transcription from one page.</p>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <h2>Chat</h2>
+        <label for="chatPrompt">Prompt</label>
+        <textarea id="chatPrompt" placeholder="Summarize this meeting into action items..."></textarea>
+        <div class="actions">
+          <button id="chatBtn" type="button">Send Prompt</button>
+          <span id="chatStatus" class="status"></span>
+        </div>
+        <div id="chatOut" class="out">Response appears here.</div>
+      </article>
+
+      <article class="card">
+        <h2>Summarize Meeting</h2>
+        <label for="summaryAudioInput">Audio file (optional)</label>
+        <input id="summaryAudioInput" type="file" accept="audio/*">
+
+        <label for="summaryFormat">Summary format</label>
+        <select id="summaryFormat">
+          <option value="meeting_minutes">Meeting Minutes</option>
+          <option value="action_items">Action Items</option>
+          <option value="executive_brief">Executive Brief</option>
+          <option value="bullet_points">Bullet Points</option>
+          <option value="timeline">Timeline</option>
+        </select>
+
+        <label for="summaryInput" style="margin-top:.7rem;">Transcript text (optional if audio selected)</label>
+        <textarea id="summaryInput" placeholder="Paste transcript text, or leave blank and choose an audio file above."></textarea>
+
+        <div class="actions">
+          <button id="summarizeBtn" type="button">Summarize</button>
+          <span id="summaryStatus" class="status"></span>
+        </div>
+        <div id="summaryOut" class="out">Summary appears here.</div>
+        <div class="actions">
+          <button id="exportMdBtn" class="alt" type="button">Export MD</button>
+          <button id="exportHtmlBtn" class="alt" type="button">Export HTML</button>
+          <button id="exportPdfBtn" class="alt" type="button">Export PDF</button>
+          <span id="exportStatus" class="status"></span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const chatBtn = $("chatBtn");
+    const chatPrompt = $("chatPrompt");
+    const chatOut = $("chatOut");
+    const chatStatus = $("chatStatus");
+
+    const summaryFormat = $("summaryFormat");
+    const summaryAudioInput = $("summaryAudioInput");
+    const summaryInput = $("summaryInput");
+    const summarizeBtn = $("summarizeBtn");
+    const summaryOut = $("summaryOut");
+    const summaryStatus = $("summaryStatus");
+    const exportMdBtn = $("exportMdBtn");
+    const exportHtmlBtn = $("exportHtmlBtn");
+    const exportPdfBtn = $("exportPdfBtn");
+    const exportStatus = $("exportStatus");
+
+    function setStatus(el, text, isError) {
+      el.textContent = text || "";
+      el.className = isError ? "status err" : "status";
+    }
+
+    function cleanOutputText(text) {
+      return (text || "").replace(/^\s+|\s+$/g, "");
+    }
+
+    async function transcribeFile(file) {
+      const form = new FormData();
+      form.append("audioData", file);
+
+      const res = await fetch("/transcribe", {
+        method: "POST",
+        body: form
+      });
+
+      const body = await res.text();
+      if (!res.ok) {
+        throw new Error(body || `Request failed with ${res.status}`);
+      }
+
+      return body;
+    }
+
+    async function exportSummary(format) {
+      const summary = cleanOutputText(summaryOut.textContent);
+      if (!summary || summary === "Summary appears here.") {
+        setStatus(exportStatus, "Generate summary first.", true);
+        return;
+      }
+
+      exportMdBtn.disabled = true;
+      exportHtmlBtn.disabled = true;
+      exportPdfBtn.disabled = true;
+      setStatus(exportStatus, "Exporting...");
+
+      try {
+        const res = await fetch("/export-summary", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            summary,
+            format
+          })
+        });
+
+        if (!res.ok) {
+          const body = await res.text();
+          throw new Error(body || `Request failed with ${res.status}`);
+        }
+
+        const blob = await res.blob();
+        const contentDisposition = res.headers.get("content-disposition") || "";
+        const match = contentDisposition.match(/filename=\"?([^\";]+)\"?/i);
+        const fileName = match ? match[1] : `meeting-summary.${format.toLowerCase()}`;
+
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = fileName;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        URL.revokeObjectURL(url);
+
+        setStatus(exportStatus, `Downloaded ${fileName}`);
+      } catch (err) {
+        setStatus(exportStatus, err.message || "Export failed.", true);
+      } finally {
+        exportMdBtn.disabled = false;
+        exportHtmlBtn.disabled = false;
+        exportPdfBtn.disabled = false;
+      }
+    }
+
+    chatBtn.addEventListener("click", async () => {
+      const message = chatPrompt.value.trim();
+      if (!message) {
+        setStatus(chatStatus, "Enter a prompt first.", true);
+        return;
+      }
+
+      chatBtn.disabled = true;
+      setStatus(chatStatus, "Sending...");
+
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message })
+        });
+
+        const body = await res.text();
+        if (!res.ok) {
+          throw new Error(body || `Request failed with ${res.status}`);
+        }
+
+        chatOut.textContent = body;
+        setStatus(chatStatus, "Done.");
+      } catch (err) {
+        chatOut.textContent = "";
+        setStatus(chatStatus, err.message || "Failed to send prompt.", true);
+      } finally {
+        chatBtn.disabled = false;
+      }
+    });
+
+    summarizeBtn.addEventListener("click", async () => {
+      let transcription = cleanOutputText(summaryInput.value);
+      const summaryAudioFile = summaryAudioInput.files && summaryAudioInput.files[0];
+
+      summarizeBtn.disabled = true;
+      setStatus(summaryStatus, "Preparing summary...");
+
+      try {
+        if (!transcription) {
+          if (!summaryAudioFile) {
+            throw new Error("Provide transcript text or choose audio file.");
+          }
+
+          setStatus(summaryStatus, "Transcribing selected audio...");
+          transcription = await transcribeFile(summaryAudioFile);
+          summaryInput.value = transcription;
+        }
+
+        setStatus(summaryStatus, "Summarizing...");
+        const res = await fetch("/summarize", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            transcription,
+            format: summaryFormat.value
+          })
+        });
+
+        const body = await res.text();
+        if (!res.ok) {
+          throw new Error(body || `Request failed with ${res.status}`);
+        }
+
+        summaryOut.textContent = body;
+        setStatus(summaryStatus, "Done.");
+      } catch (err) {
+        summaryOut.textContent = "";
+        setStatus(summaryStatus, err.message || "Summarization failed.", true);
+      } finally {
+        summarizeBtn.disabled = false;
+      }
+    });
+
+    exportMdBtn.addEventListener("click", () => exportSummary("MARKDOWN"));
+    exportHtmlBtn.addEventListener("click", () => exportSummary("HTML"));
+    exportPdfBtn.addEventListener("click", () => exportSummary("PDF"));
+  </script>
+</body>
+</html>
